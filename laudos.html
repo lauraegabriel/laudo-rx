@@ -1,0 +1,1372 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Jogo — Sinais Radiográficos de Tórax</title>
+  <style>
+    :root{
+      --bg:#0b0f17;
+      --text:#e8eefc;
+      --muted:#aab6d6;
+      --good:#35d07f;
+      --bad:#ff5d5d;
+      --warn:#ffcc66;
+      --line:rgba(255,255,255,.10);
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius:16px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:var(--text);
+      background: radial-gradient(1200px 800px at 20% 0%, #18233a 0%, var(--bg) 55%);
+      min-height:100vh;
+    }
+    .container{
+      max-width:1280px;
+      margin:0 auto;
+      padding:18px 14px 38px;
+      display:grid;
+      gap:12px;
+    }
+    header{display:grid; gap:6px;}
+    h1{margin:0; font-size:20px}
+    .sub{color:var(--muted); font-size:13px; line-height:1.35}
+
+    .panel{
+      background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      border:1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .phead{
+      padding:12px;
+      border-bottom:1px solid var(--line);
+      background: rgba(0,0,0,.12);
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+    .pbody{padding:12px}
+
+    .row{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+    select, button, input, textarea{
+      background: rgba(255,255,255,.04);
+      border:1px solid var(--line);
+      color:var(--text);
+      padding:10px 12px;
+      border-radius: 12px;
+      outline:none;
+      font-size:14px;
+    }
+    textarea{width:100%; min-height:92px; resize:vertical}
+    input{width:100%}
+
+    button{
+      cursor:pointer;
+      background: linear-gradient(180deg, rgba(110,160,255,.18), rgba(110,160,255,.08));
+      transition: transform .05s ease, filter .15s ease;
+      border:1px solid rgba(110,160,255,.28);
+      font-weight:800;
+    }
+    button:hover{filter:brightness(1.12)}
+    button:active{transform: translateY(1px)}
+    .btn2{
+      background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
+      border:1px solid var(--line);
+    }
+
+    .stat{
+      display:grid;
+      grid-template-columns: repeat(4, minmax(140px, 1fr));
+      gap:10px;
+      margin-top:10px;
+    }
+    @media (max-width: 900px){
+      .stat{grid-template-columns: 1fr 1fr}
+    }
+    .pill{
+      background: rgba(255,255,255,.03);
+      border:1px solid var(--line);
+      border-radius: 14px;
+      padding:10px;
+    }
+    .pill b{display:block; font-size:12px; color:var(--muted); margin-bottom:4px;}
+    .ok{color:var(--good)}
+    .bad{color:var(--bad)}
+    .warn{color:var(--warn)}
+
+    .workspace{padding:12px; display:grid; gap:12px}
+    .modeTitle{font-size:15px; font-weight:950}
+    .modeHint{font-size:13px; color:var(--muted); margin-top:2px; line-height:1.35}
+
+    /* ---------- EASY BOARD ---------- */
+    .board{
+      display:grid;
+      grid-template-columns: 1.25fr 1fr 1fr;
+      gap:10px;
+      align-items:stretch;
+    }
+    @media (max-width: 980px){
+      .board{grid-template-columns:1fr}
+    }
+    .col{
+      background: rgba(0,0,0,.14);
+      border:1px solid var(--line);
+      border-radius: 16px;
+      overflow:hidden;
+      display:flex;
+      flex-direction:column;
+      min-height: 600px;
+    }
+    .colHead{
+      padding:10px 10px 8px;
+      border-bottom:1px solid var(--line);
+      background: rgba(0,0,0,.18);
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:8px;
+    }
+    .tag{
+      font-size:12px;
+      letter-spacing:.2px;
+      text-transform:uppercase;
+      color:var(--muted);
+      font-weight:950;
+    }
+    .colBody{
+      padding:10px;
+      overflow:auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      flex:1;
+    }
+
+    .rows{display:grid; gap:10px}
+    .matchRow{
+      background: rgba(0,0,0,.16);
+      border:1px solid var(--line);
+      border-radius: 16px;
+      padding:10px;
+      display:grid;
+      grid-template-columns: 220px 1fr 1fr;
+      gap:10px;
+      align-items:start;
+    }
+    @media (max-width: 1100px){
+      .matchRow{grid-template-columns:1fr}
+    }
+    .signName{
+      font-weight:950;
+      font-size:14px;
+      padding:10px;
+      border-radius:14px;
+      background: rgba(255,255,255,.03);
+      border:1px solid var(--line);
+      display:flex;
+      align-items:center;
+      min-height:54px;
+      overflow-wrap:anywhere;
+    }
+
+    /* ✅ DROPZONE TRAVADO: não muda altura */
+    .dropzone{
+      border:1px dashed rgba(255,255,255,.20);
+      border-radius: 14px;
+      padding:10px;
+      height: 82px;
+      overflow: hidden;
+      background: rgba(255,255,255,.02);
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      align-items:flex-start;
+    }
+    .dropzone.filled{
+      border-style:solid;
+      border-color: rgba(255,255,255,.12);
+      background: rgba(255,255,255,.03);
+    }
+    .dzText{
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.25;
+      overflow:hidden;
+      display:-webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      flex:1;
+      white-space:normal;
+    }
+    .dzActions{display:flex; gap:6px; flex:0 0 auto;}
+    .dzBtn{
+      border:none;
+      background: rgba(255,255,255,.06);
+      color:var(--text);
+      padding:6px 8px;
+      border-radius:10px;
+      cursor:pointer;
+      font-size:12px;
+      font-weight:900;
+    }
+    .dzBtn:hover{filter:brightness(1.1)}
+    .dzClear{
+      border:none;
+      background:transparent;
+      color:var(--muted);
+      padding:6px 8px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:950;
+    }
+    .dzClear:hover{background: rgba(255,255,255,.06); color:var(--text)}
+
+    .cards{display:grid; gap:8px}
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border:1px solid var(--line);
+      border-radius: 14px;
+      padding:10px;
+      cursor:grab;
+      user-select:none;
+      line-height:1.3;
+      overflow-wrap:anywhere;
+    }
+    .card:active{cursor:grabbing}
+
+    /* cards longos compactos no pool */
+    .card.compact{
+      max-height: 74px;
+      overflow:hidden;
+      position:relative;
+    }
+    .card.compact::after{
+      content:"clique para ver +";
+      position:absolute;
+      right:10px; bottom:8px;
+      font-size:11px;
+      color: rgba(170,182,214,.9);
+      background: rgba(0,0,0,.25);
+      padding:3px 8px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,.10);
+    }
+    .card.expanded{max-height:none;}
+    .card.expanded::after{content:"";}
+
+    .dropzone.correct{border-color: rgba(53,208,127,.55);}
+    .dropzone.wrong{border-color: rgba(255,93,93,.55);}
+
+    /* ---------- PROMPT MODES ---------- */
+    .promptBox{
+      background: rgba(0,0,0,.14);
+      border:1px solid var(--line);
+      border-radius: 16px;
+      padding:12px;
+      display:grid;
+      gap:10px;
+    }
+    .prompt{
+      font-size:16px;
+      font-weight:950;
+      line-height:1.25;
+      overflow-wrap:anywhere;
+    }
+    .muted{color:var(--muted); font-size:13px; line-height:1.35}
+    .choices{display:grid; gap:8px}
+    .choice{
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border:1px solid var(--line);
+      border-radius: 14px;
+      padding:10px;
+      cursor:pointer;
+      overflow-wrap:anywhere;
+      white-space:normal;
+      line-height:1.35;
+    }
+    .choice:hover{filter:brightness(1.08)}
+    .choice.correct{border-color: rgba(53,208,127,.55)}
+    .choice.wrong{border-color: rgba(255,93,93,.55)}
+
+    /* ---------- IMAGE MODE ---------- */
+    .imgBox{display:grid; gap:10px}
+    .imgFrame{
+      background: rgba(0,0,0,.22);
+      border:1px solid var(--line);
+      border-radius: 16px;
+      overflow:hidden;
+    }
+    .imgFrame img{
+      width:100%;
+      height:auto;
+      display:block;
+      object-fit: contain;
+      background:#070b12;
+    }
+    .credit{
+      font-size:12px;
+      color:var(--muted);
+      line-height:1.25;
+      overflow-wrap:anywhere;
+    }
+    a{color:#a7c6ff; text-decoration:none}
+    a:hover{text-decoration:underline}
+
+    .footerNote{color:var(--muted); font-size:12px; line-height:1.35; margin-top:10px;}
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Jogo — Sinais Radiográficos de Tórax</h1>
+    <div class="sub">
+      Deck ampliado + todas as fases. No Fácil, a coluna de sinais não deforma (dropzone travado + “Ver”).
+    </div>
+  </header>
+
+  <!-- CONTROLES -->
+  <section class="panel">
+    <div class="phead">
+      <div>
+        <div style="font-weight:950">Controles</div>
+        <div class="sub" style="margin-top:3px">Escolha o nível e clique em <b>Começar</b>.</div>
+      </div>
+      <div class="row">
+        <button id="btnReset" class="btn2">Reiniciar</button>
+      </div>
+    </div>
+    <div class="pbody">
+      <div class="row" style="align-items:flex-end">
+        <div style="flex:1; min-width:260px">
+          <div class="sub" style="margin:0 0 6px">Nível</div>
+          <select id="modeSel" style="width:100%">
+            <option value="easy">Fácil — tudo visível (arrastar e soltar)</option>
+            <option value="medium">Médio — 1 sinal → achar descrição e doença</option>
+            <option value="mediumplus">Médio-alto — 1 significado → achar sinal e doença</option>
+            <option value="hard">Difícil — 1 sinal → escrever descrição e doença</option>
+            <option value="insane">Extremamente difícil — imagem → escrever sinal e significado</option>
+          </select>
+        </div>
+
+        <div class="row" style="flex:1; justify-content:flex-end; min-width:260px">
+          <button id="btnStart" style="flex:1; min-width:160px">Começar</button>
+          <button id="btnNext" class="btn2" style="flex:1; min-width:160px; display:none">Próximo</button>
+          <button id="btnShowAnswer" class="btn2" style="flex:1; min-width:160px; display:none">Mostrar resposta</button>
+          <button id="btnCheckEasy" style="flex:1; min-width:160px; display:none">Conferir (Fácil)</button>
+          <button id="btnRevealEasy" class="btn2" style="flex:1; min-width:160px; display:none">Revelar (Fácil)</button>
+        </div>
+      </div>
+
+      <div class="stat">
+        <div class="pill"><b>Progresso</b><span id="stProg">0/0</span></div>
+        <div class="pill"><b>Pontuação</b><span id="stScore">0</span></div>
+        <div class="pill"><b>Acertos</b><span class="ok" id="stOk">0</span></div>
+        <div class="pill"><b>Erros</b><span class="bad" id="stBad">0</span></div>
+      </div>
+
+      <div class="footerNote" id="deckNote"></div>
+    </div>
+  </section>
+
+  <!-- ÁREA DO JOGO -->
+  <section class="panel">
+    <div class="phead">
+      <div>
+        <div class="modeTitle" id="modeTitle">—</div>
+        <div class="modeHint" id="modeHint">Clique em “Começar”.</div>
+      </div>
+    </div>
+    <div class="workspace" id="workspace"></div>
+  </section>
+</div>
+
+<script>
+  const $ = (sel) => document.querySelector(sel);
+
+  /* ---------------------------
+     DECK — ampliado (sinais + significado + descrição + doença principal + ddx)
+     Observação: imagens em Commons quando disponíveis.
+     --------------------------- */
+  const DECK = [
+    /* === OS QUE VOCÊ PEDIU === */
+    {
+      id:"teardrop_heart",
+      sign:"Coração em gota (estreito/verticalizado)",
+      meaning:"Hiperinsuflação (enfisema/DPOC) pode estreitar e verticalizar a silhueta cardíaca.",
+      description:"Silhueta cardíaca estreita e verticalizada, com hiperinsuflação (hipertransparência e diafragmas baixos/achatados).",
+      diseases:["DPOC/enfisema com hiperinsuflação","Asma grave (ddx)"],
+      keywords:{
+        sign:["coracao","gota","teardrop","vertical","estreito"],
+        meaning:["hiperinsufl","dpoc","enfisema"],
+        desc:["silhueta","estreita","vertical","diafragma","baixo","achatado","hiperinsufl"],
+        dx:["dpoc","enfisema","asma","hiperinsufl"]
+      }
+      // imagem: difícil achar um Commons “certinho” só desse sinal; deixei sem para não quebrar.
+    },
+    {
+      id:"water_bottle",
+      sign:"Coração em moringa (water-bottle heart)",
+      meaning:"Sugere derrame pericárdico volumoso (silhueta globosa, contornos lisos).",
+      description:"Aumento globoso e simétrico da silhueta cardíaca no AP/PA, com contornos lisos (“moringa/garrafa”).",
+      diseases:["Derrame pericárdico volumoso (± tamponamento)","Cardiomegalia importante (ddx)"],
+      keywords:{
+        sign:["moringa","water","bottle","garrafa"],
+        meaning:["derrame","pericard","efusao"],
+        desc:["aumento","globoso","silhueta","cardiaca","contornos","lisos"],
+        dx:["derrame","pericard","tampon","cardiomeg"]
+      },
+      image:{
+        url:"https://upload.wikimedia.org/wikipedia/commons/8/8a/Massive_pericardial_effusion.png",
+        source:"https://commons.wikimedia.org/wiki/File:Massive_pericardial_effusion.png",
+        credit:"Wikimedia Commons",
+        license:""
+      }
+    },
+    {
+      id:"saber_sheath",
+      sign:"Traqueia em bainha de sabre",
+      meaning:"Sinal associado a DPOC grave (deformidade traqueal).",
+      description:"Afilamento lateral (coronal) da porção intratorácica da traqueia com alargamento ântero-posterior.",
+      diseases:["DPOC grave (especialmente enfisema)"],
+      keywords:{
+        sign:["bainha","sabre","saber","sabre-sheath","traqueia"],
+        meaning:["dpoc","grave","enfisema"],
+        desc:["afilamento","intratorac","traque","lateral","coronal","alargamento","anteroposterior"],
+        dx:["dpoc","enfisema","bronquite"]
+      },
+      image:{
+        url:"https://upload.wikimedia.org/wikipedia/commons/8/89/Saebelscheidentrachea_bei_COPD_67M_-_CT_axial_und_paracoronar_-_001.jpg",
+        source:"https://commons.wikimedia.org/wiki/File:Saebelscheidentrachea_bei_COPD_67M_-_CT_axial_und_paracoronar_-_001.jpg",
+        credit:"Wikimedia Commons",
+        license:""
+      }
+    },
+    {
+      id:"kerley_b",
+      sign:"Linhas B de Kerley",
+      meaning:"Espessamento dos septos interlobulares (edema intersticial / linhas septais).",
+      description:"Linhas curtas e horizontais na periferia (geralmente bases), perpendiculares à pleura; representam septos interlobulares espessados.",
+      diseases:["Edema pulmonar intersticial (ICC)","Linfangite carcinomatosa (ddx)"],
+      keywords:{
+        sign:["kerley","b","linhas"],
+        meaning:["septo","interlobular","edema","intersticial"],
+        desc:["linhas","curtas","periferia","bases","perpendiculares","pleura","septo"],
+        dx:["edema","intersticial","icc","congestao","linfangite","carcinomatosa"]
+      },
+      image:{
+        url:"https://upload.wikimedia.org/wikipedia/commons/8/8d/Chest_radiograph_of_a_lung_with_Kerley_B_lines_-_annotated.jpg",
+        source:"https://commons.wikimedia.org/wiki/File:Chest_radiograph_of_a_lung_with_Kerley_B_lines_-_annotated.jpg",
+        credit:"Wikimedia Commons",
+        license:""
+      }
+    },
+
+    /* === CLÁSSICOS (MUITO ÚTEIS PARA R2) === */
+    {
+      id:"bat_wing",
+      sign:"Padrão em asas de morcego (bat-wing)",
+      meaning:"Edema alveolar (frequentemente cardiogênico), distribuição perihilar.",
+      description:"Opacidades bilaterais perihilares (centradas) com relativa preservação periférica — aspecto de “asas”.",
+      diseases:["Edema pulmonar alveolar cardiogênico","Hemorragia alveolar (ddx)"],
+      keywords:{
+        sign:["asas","morcego","bat","wing"],
+        meaning:["edema","alveolar","perihilar","cardiog"],
+        desc:["opacidades","bilaterais","perihilares","preservacao","periferica"],
+        dx:["edema","pulmonar","cardiog","hemorragia","alveolar"]
+      }
+    },
+    {
+      id:"silhouette_sign",
+      sign:"Sinal da silhueta",
+      meaning:"Perda do contorno indica lesão em contato com a estrutura (localização lobar/segmentar).",
+      description:"Apagamento do contorno de coração/aorta/hemidiafragma quando há opacidade adjacente no mesmo plano anatômico.",
+      diseases:["Pneumonia lobar/segmentar","Atelectasia (ddx)"],
+      keywords:{
+        sign:["silhueta"],
+        meaning:["localizacao","contato","adjacente","plano"],
+        desc:["apagamento","contorno","coracao","aorta","diafragma","opacidade"],
+        dx:["pneumonia","atelect","consolidacao"]
+      }
+    },
+    {
+      id:"air_bronchogram",
+      sign:"Broncograma aéreo",
+      meaning:"Alvéolos preenchidos (consolidação) com brônquios pérvios cheios de ar.",
+      description:"Visualização de estruturas tubulares radiotransparentes (brônquios) dentro de opacidade alveolar.",
+      diseases:["Pneumonia (consolidação)","Edema alveolar (ddx)","Hemorragia alveolar (ddx)"],
+      keywords:{
+        sign:["broncograma","aereo"],
+        meaning:["consolidacao","alveolar","alveolos","brônquios","pervios"],
+        desc:["tubulares","radiotransparentes","bronquios","opacidade","alveolar"],
+        dx:["pneumonia","edema","hemorragia"]
+      }
+    },
+    {
+      id:"meniscus_sign",
+      sign:"Sinal do menisco (derrame pleural)",
+      meaning:"Derrame pleural livre com concavidade superior do líquido.",
+      description:"Opacidade basal homogênea com limite superior côncavo (“menisco”), apagando seio costofrênico.",
+      diseases:["Derrame pleural (transudato/exsudato)"],
+      keywords:{
+        sign:["menisco","derrame","pleural"],
+        meaning:["derrame","pleural","livre"],
+        desc:["opacidade","basal","limite","superior","concavo","seio","costofrenico"],
+        dx:["derrame","pleural","insuficiencia","cardiaca","pneumonia","neoplasia"]
+      }
+    },
+    {
+      id:"deep_sulcus",
+      sign:"Sinal do sulco profundo (deep sulcus)",
+      meaning:"Pneumotórax em paciente em decúbito (supino).",
+      description:"Aumento anormal da lucência e profundidade do sulco costofrênico anterior em decúbito dorsal.",
+      diseases:["Pneumotórax em decúbito (supino)"],
+      keywords:{
+        sign:["sulco","profundo","deep","sulcus"],
+        meaning:["pneumotorax","supino","decubito"],
+        desc:["lucencia","sulco","costofrenico","anterior","supino"],
+        dx:["pneumotorax"]
+      }
+    },
+    {
+      id:"luftsichel",
+      sign:"Sinal da foice de ar (luftsichel sign)",
+      meaning:"Atelectasia do lobo superior esquerdo (LSE).",
+      description:"Faixa de hiperlucência em forma de foice junto ao arco aórtico por hiperinsuflação do segmento superior do lobo inferior esquerdo.",
+      diseases:["Atelectasia do lobo superior esquerdo"],
+      keywords:{
+        sign:["luftsichel","foice","ar"],
+        meaning:["atelectasia","lobo","superior","esquerdo"],
+        desc:["faixa","hiperlucencia","foice","arco","aortico","hiperinsuflacao"],
+        dx:["atelectasia","lse"]
+      }
+    },
+    {
+      id:"golden_s",
+      sign:"Sinal do S de Golden",
+      meaning:"Atelectasia do lobo superior direito por massa central/hilar (frequentemente carcinoma).",
+      description:"Deformidade em “S” da fissura menor: convexidade superior por massa hilar e concavidade inferior por atelectasia.",
+      diseases:["Carcinoma broncogênico central com atelectasia (LSD)"],
+      keywords:{
+        sign:["golden","s"],
+        meaning:["atelectasia","lobo","superior","direito","massa","hilar"],
+        desc:["fissura","menor","s","massa","hilar","atelectasia"],
+        dx:["carcinoma","broncogenico","massa","hilar","atelectasia"]
+      }
+    },
+    {
+      id:"continuous_diaphragm",
+      sign:"Sinal do diafragma contínuo",
+      meaning:"Pneumomediastino (ar entre coração e diafragma).",
+      description:"Visualização contínua de todo o contorno do diafragma sob o coração devido à interposição de ar mediastinal.",
+      diseases:["Pneumomediastino"],
+      keywords:{
+        sign:["diafragma","continuo","contínuo"],
+        meaning:["pneumomediastino"],
+        desc:["visualizacao","contorno","diafragma","sob","coracao","ar","mediastinal"],
+        dx:["pneumomediastino"]
+      }
+    },
+    {
+      id:"rib_notching",
+      sign:"Notching de costelas (rib notching)",
+      meaning:"Erosão do bordo inferior das costelas por circulação colateral.",
+      description:"Escavações no bordo inferior das costelas, mais típicas da coarctação de aorta (colaterais intercostais).",
+      diseases:["Coarctação da aorta"],
+      keywords:{
+        sign:["notching","costelas","rib"],
+        meaning:["colateral","intercostal","coarctacao"],
+        desc:["escavacoes","bordo","inferior","costelas","colaterais"],
+        dx:["coarctacao","aorta"]
+      }
+    },
+    {
+      id:"scimitar",
+      sign:"Sinal da cimitarra (scimitar sign)",
+      meaning:"Drenagem venosa pulmonar anômala parcial (síndrome da cimitarra).",
+      description:"Estrutura curvilínea vascular no hemitórax direito descendo em direção ao diafragma (veia anômala).",
+      diseases:["Síndrome da cimitarra (PAPVR)"],
+      keywords:{
+        sign:["cimitarra","scimitar"],
+        meaning:["drenagem","venosa","anomala","papvr"],
+        desc:["curvilinea","vascular","hemitórax","direito","diafragma","veia"],
+        dx:["cimitarra","papvr"]
+      }
+    },
+    {
+      id:"hampton_hump",
+      sign:"Hampton hump",
+      meaning:"Infarto pulmonar (geralmente por TEP).",
+      description:"Opacidade periférica pleuro-baseada em cunha (wedge), com base na pleura e ápice voltado ao hilo.",
+      diseases:["TEP com infarto pulmonar"],
+      keywords:{
+        sign:["hampton","hump"],
+        meaning:["infarto","pulmonar","tep"],
+        desc:["opacidade","periferica","cunha","pleura","base","apice","hilo"],
+        dx:["tep","tromboembol","embolia","infarto"]
+      },
+      image:{
+        url:"https://upload.wikimedia.org/wikipedia/commons/9/9b/Hamptonshump.PNG",
+        source:"https://commons.wikimedia.org/wiki/File:Hamptonshump.PNG",
+        credit:"Wikimedia Commons",
+        license:""
+      }
+    }
+  ];
+
+  /* ---------------------------
+     Helpers
+     --------------------------- */
+  function shuffle(arr){
+    const a = arr.slice();
+    for(let i=a.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  function norm(str){
+    return (str||"")
+      .toLowerCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+      .replace(/[^a-z0-9\s]/g," ")
+      .replace(/\s+/g," ")
+      .trim();
+  }
+  function softMatch(input, keywords, minHits=2){
+    const n = norm(input);
+    if(!keywords || !keywords.length) return false;
+    let hits = 0;
+    for(const k of keywords){
+      if(n.includes(norm(k))) hits++;
+    }
+    return hits >= minHits;
+  }
+  function pickPrimaryDx(card){ return card.diseases[0]; }
+
+  function showModal(title, text){
+    const overlay = document.createElement("div");
+    overlay.style.position = "fixed";
+    overlay.style.inset = "0";
+    overlay.style.background = "rgba(0,0,0,.58)";
+    overlay.style.display = "grid";
+    overlay.style.placeItems = "center";
+    overlay.style.padding = "16px";
+    overlay.style.zIndex = "9999";
+
+    const box = document.createElement("div");
+    box.style.maxWidth = "920px";
+    box.style.width = "100%";
+    box.style.maxHeight = "82vh";
+    box.style.overflow = "auto";
+    box.style.background = "rgba(15,20,32,.98)";
+    box.style.border = "1px solid rgba(255,255,255,.14)";
+    box.style.borderRadius = "16px";
+    box.style.padding = "14px";
+    box.style.boxShadow = "0 20px 60px rgba(0,0,0,.6)";
+
+    const top = document.createElement("div");
+    top.style.display = "flex";
+    top.style.justifyContent = "space-between";
+    top.style.alignItems = "center";
+    top.style.gap = "10px";
+    top.innerHTML = `<div style="font-weight:950">${title || "Conteúdo"}</div>`;
+
+    const close = document.createElement("button");
+    close.textContent = "Fechar";
+    close.className = "btn2";
+    close.style.padding = "8px 10px";
+    close.onclick = () => overlay.remove();
+
+    const pre = document.createElement("div");
+    pre.style.marginTop = "10px";
+    pre.style.whiteSpace = "pre-wrap";
+    pre.style.lineHeight = "1.45";
+    pre.style.color = "rgba(232,238,252,.95)";
+    pre.textContent = text;
+
+    top.appendChild(close);
+    box.appendChild(top);
+    box.appendChild(pre);
+    overlay.appendChild(box);
+
+    overlay.addEventListener("click", (e)=>{ if(e.target === overlay) overlay.remove(); });
+    document.body.appendChild(overlay);
+  }
+
+  function enableAutoScroll(colBody){
+    colBody.addEventListener("dragover", (e)=>{
+      e.preventDefault();
+      const rect = colBody.getBoundingClientRect();
+      const zone = 60;
+      const topDist = e.clientY - rect.top;
+      const botDist = rect.bottom - e.clientY;
+      let delta = 0;
+      if(topDist < zone) delta = -10;
+      else if(botDist < zone) delta = 10;
+      if(delta !== 0) colBody.scrollTop += delta;
+    });
+  }
+
+  /* ---------------------------
+     State + deck selection
+     --------------------------- */
+  const INSANE_DECK = DECK.filter(c => !!c.image);
+  function activeDeck(mode){
+    if(mode === "insane") return INSANE_DECK.length ? INSANE_DECK : DECK; // fallback
+    return DECK;
+  }
+
+  let state = {
+    mode: "easy",
+    order: [],
+    idx: 0,
+    score: 0,
+    ok: 0,
+    bad: 0,
+    locked: false,
+    deck: DECK
+  };
+
+  function setStats(){
+    $("#stProg").textContent = `${Math.min(state.idx, state.order.length)}/${state.order.length}`;
+    $("#stScore").textContent = `${state.score}`;
+    $("#stOk").textContent = `${state.ok}`;
+    $("#stBad").textContent = `${state.bad}`;
+  }
+
+  function setModeText(){
+    const m = state.mode;
+    const title =
+      m==="easy" ? "Fácil — tudo visível (arrastar e soltar)" :
+      m==="medium" ? "Médio — 1 sinal → achar descrição e doença" :
+      m==="mediumplus" ? "Médio-alto — 1 significado → achar sinal e doença" :
+      m==="hard" ? "Difícil — 1 sinal → escrever descrição e doença" :
+      "Extremamente difícil — imagem → escrever sinal e significado";
+
+    const hint =
+      m==="easy" ? "Arraste uma descrição e uma doença para cada sinal. As caixas não mudam de altura; use “Ver” para ler tudo." :
+      m==="medium" ? "Você verá 1 sinal. Escolha a descrição correta e depois a doença principal." :
+      m==="mediumplus" ? "Você verá 1 significado. Escolha o sinal e depois a doença principal." :
+      m==="hard" ? "Digite descrição e doença (aceita variações por palavras-chave)." :
+      (INSANE_DECK.length
+        ? `Você verá uma imagem. Digite o sinal e o significado. (Deck com imagem: ${INSANE_DECK.length} cards)`
+        : "Você escolheu fase com imagem, mas não há imagens no deck. (Fallback sem imagem)");
+
+    $("#modeTitle").textContent = title;
+    $("#modeHint").textContent = hint;
+
+    const note =
+      `Deck total: <b>${DECK.length}</b> sinais. ` +
+      `Com imagem: <b>${INSANE_DECK.length}</b>.`;
+    $("#deckNote").innerHTML = note;
+  }
+
+  function resetGame(){
+    state.mode = $("#modeSel").value;
+    state.deck = activeDeck(state.mode);
+    state.order = shuffle(state.deck).map(x=>x.id);
+    state.idx = 0;
+    state.score = 0;
+    state.ok = 0;
+    state.bad = 0;
+    state.locked = false;
+
+    $("#workspace").innerHTML = "";
+    $("#btnStart").style.display = "inline-block";
+    $("#btnNext").style.display = "none";
+    $("#btnShowAnswer").style.display = "none";
+    $("#btnCheckEasy").style.display = "none";
+    $("#btnRevealEasy").style.display = "none";
+
+    setModeText();
+    setStats();
+  }
+
+  function currentCard(){
+    const id = state.order[state.idx];
+    return state.deck.find(c=>c.id===id);
+  }
+
+  function answerText(card){
+    return (
+      `${card.sign}\n\n` +
+      `Significado:\n${card.meaning}\n\n` +
+      `Descrição:\n${card.description}\n\n` +
+      `Doença principal:\n${pickPrimaryDx(card)}\n` +
+      (card.diseases.slice(1).length ? `\nDiferenciais: ${card.diseases.slice(1).join(" · ")}` : "")
+    );
+  }
+
+  function nextCard(){
+    state.idx++;
+    if(state.idx >= state.order.length){
+      $("#workspace").innerHTML = `
+        <div class="promptBox">
+          <div class="prompt">Fim 🎯</div>
+          <div class="muted">Pontuação final: <b>${state.score}</b> · Acertos: <b class="ok">${state.ok}</b> · Erros: <b class="bad">${state.bad}</b></div>
+        </div>
+      `;
+      $("#btnNext").style.display = "none";
+      $("#btnShowAnswer").style.display = "none";
+      setStats();
+      return;
+    }
+    setStats();
+    renderByMode();
+  }
+
+  /* ---------------------------
+     EASY (drag & drop)
+     --------------------------- */
+  function makePoolCard(text, type, id){
+    const el = document.createElement("div");
+    el.className = "card";
+    const isLong = text.length > 120;
+    if(isLong) el.classList.add("compact");
+    el.textContent = text;
+
+    el.draggable = true;
+    el.dataset.type = type;
+    el.dataset.id = id;
+
+    if(isLong){
+      el.addEventListener("click", ()=>{
+        el.classList.toggle("expanded");
+        el.classList.toggle("compact");
+      });
+    }
+
+    el.addEventListener("dragstart", (e)=>{
+      e.dataTransfer.setData("text/plain", JSON.stringify({type, id, text}));
+    });
+    return el;
+  }
+
+  function makeDropZone(placeholder, acceptType){
+    const dz = document.createElement("div");
+    dz.className = "dropzone";
+    dz.dataset.accept = acceptType;
+    dz.dataset.filled = "0";
+    dz.innerHTML = `
+      <div class="dzText">${placeholder}</div>
+      <div class="dzActions">
+        <button class="dzBtn dzView" title="Ver inteiro" style="display:none">Ver</button>
+        <button class="dzClear" title="Limpar" style="display:none">×</button>
+      </div>
+    `;
+
+    const clearBtn = dz.querySelector(".dzClear");
+    const viewBtn  = dz.querySelector(".dzView");
+
+    clearBtn.onclick = () => {
+      dz.dataset.filled = "0";
+      dz.dataset.itemId = "";
+      dz.dataset.fulltext = "";
+      dz.classList.remove("filled","correct","wrong");
+      dz.querySelector(".dzText").textContent = placeholder;
+      clearBtn.style.display = "none";
+      viewBtn.style.display = "none";
+    };
+
+    dz.addEventListener("dragover", (e)=> e.preventDefault());
+
+    dz.addEventListener("drop", (e)=>{
+      e.preventDefault();
+      const payload = JSON.parse(e.dataTransfer.getData("text/plain") || "{}");
+      if(payload.type !== acceptType) return;
+
+      dz.dataset.filled = "1";
+      dz.dataset.itemId = payload.id;
+      dz.dataset.fulltext = payload.text;
+
+      dz.classList.add("filled");
+      dz.classList.remove("correct","wrong");
+
+      dz.querySelector(".dzText").textContent = payload.text;
+
+      clearBtn.style.display = "inline-block";
+      viewBtn.style.display = "inline-block";
+      viewBtn.onclick = () => showModal("Conteúdo completo", dz.dataset.fulltext);
+    });
+
+    return dz;
+  }
+
+  function renderEasy(){
+    const ws = $("#workspace");
+    ws.innerHTML = "";
+
+    const deck = state.deck; // no easy = DECK
+    const board = document.createElement("div");
+    board.className = "board";
+
+    const colS = document.createElement("div");
+    colS.className = "col";
+    colS.innerHTML = `<div class="colHead"><div class="tag">Sinais</div></div>`;
+    const bodyS = document.createElement("div");
+    bodyS.className = "colBody";
+    enableAutoScroll(bodyS);
+
+    const rows = document.createElement("div");
+    rows.className = "rows";
+
+    deck.forEach(item=>{
+      const row = document.createElement("div");
+      row.className = "matchRow";
+      row.dataset.signId = item.id;
+
+      const signName = document.createElement("div");
+      signName.className = "signName";
+      signName.textContent = item.sign;
+
+      const dzDesc = makeDropZone("Solte a descrição aqui…", "desc");
+      const dzDx   = makeDropZone("Solte a doença aqui…", "dx");
+
+      row.appendChild(signName);
+      row.appendChild(dzDesc);
+      row.appendChild(dzDx);
+      rows.appendChild(row);
+    });
+
+    bodyS.appendChild(rows);
+    colS.appendChild(bodyS);
+
+    const colD = document.createElement("div");
+    colD.className = "col";
+    colD.innerHTML = `<div class="colHead"><div class="tag">Descrições</div></div>`;
+    const bodyD = document.createElement("div");
+    bodyD.className = "colBody";
+    enableAutoScroll(bodyD);
+    const cardsD = document.createElement("div");
+    cardsD.className = "cards";
+    shuffle(deck).forEach(item=> cardsD.appendChild(makePoolCard(item.description, "desc", item.id)));
+    bodyD.appendChild(cardsD);
+    colD.appendChild(bodyD);
+
+    const colX = document.createElement("div");
+    colX.className = "col";
+    colX.innerHTML = `<div class="colHead"><div class="tag">Doenças (principal)</div></div>`;
+    const bodyX = document.createElement("div");
+    bodyX.className = "colBody";
+    enableAutoScroll(bodyX);
+    const cardsX = document.createElement("div");
+    cardsX.className = "cards";
+    shuffle(deck).forEach(item=> cardsX.appendChild(makePoolCard(pickPrimaryDx(item), "dx", item.id)));
+    bodyX.appendChild(cardsX);
+    colX.appendChild(bodyX);
+
+    board.appendChild(colS);
+    board.appendChild(colD);
+    board.appendChild(colX);
+    ws.appendChild(board);
+
+    $("#btnCheckEasy").style.display = "inline-block";
+    $("#btnRevealEasy").style.display = "inline-block";
+    $("#btnCheckEasy").onclick = checkEasy;
+    $("#btnRevealEasy").onclick = revealEasy;
+  }
+
+  function checkEasy(){
+    const deck = state.deck;
+    const total = deck.length * 2;
+    let correct = 0;
+
+    document.querySelectorAll(".matchRow").forEach(row=>{
+      const sid = row.dataset.signId;
+      row.querySelectorAll(".dropzone").forEach(dz=>{
+        dz.classList.remove("correct","wrong");
+        if(dz.dataset.filled !== "1") return;
+        const chosenId = dz.dataset.itemId || "";
+        const ok = (chosenId === sid);
+        if(ok){ dz.classList.add("correct"); correct++; }
+        else { dz.classList.add("wrong"); }
+      });
+    });
+
+    state.score = correct * 2;
+    state.ok = correct;
+    state.bad = total - correct;
+    setStats();
+  }
+
+  function revealEasy(){
+    const deck = state.deck;
+    document.querySelectorAll(".matchRow").forEach(row=>{
+      const sid = row.dataset.signId;
+      const item = deck.find(x=>x.id===sid);
+
+      const dzDesc = row.querySelector('.dropzone[data-accept="desc"]');
+      const dzDx   = row.querySelector('.dropzone[data-accept="dx"]');
+
+      dzDesc.dataset.filled="1";
+      dzDesc.dataset.itemId=sid;
+      dzDesc.dataset.fulltext=item.description;
+      dzDesc.classList.add("filled");
+      dzDesc.querySelector(".dzText").textContent = item.description;
+      dzDesc.querySelector(".dzClear").style.display="inline-block";
+      dzDesc.querySelector(".dzView").style.display="inline-block";
+      dzDesc.querySelector(".dzView").onclick = () => showModal("Descrição completa", dzDesc.dataset.fulltext);
+
+      dzDx.dataset.filled="1";
+      dzDx.dataset.itemId=sid;
+      dzDx.dataset.fulltext=pickPrimaryDx(item);
+      dzDx.classList.add("filled");
+      dzDx.querySelector(".dzText").textContent = pickPrimaryDx(item);
+      dzDx.querySelector(".dzClear").style.display="inline-block";
+      dzDx.querySelector(".dzView").style.display="inline-block";
+      dzDx.querySelector(".dzView").onclick = () => showModal("Doença (principal)", dzDx.dataset.fulltext);
+    });
+  }
+
+  /* ---------------------------
+     MULTIPLE CHOICE helpers
+     --------------------------- */
+  function renderChoices(container, pool, correctId, onPick){
+    container.innerHTML = "";
+    state.locked = false;
+    pool.forEach(opt=>{
+      const c = document.createElement("div");
+      c.className = "choice";
+      c.textContent = opt.text;
+      c.onclick = () => {
+        if(state.locked) return;
+        state.locked = true;
+        const ok = opt.id === correctId;
+        c.classList.add(ok ? "correct":"wrong");
+        onPick(ok);
+
+        container.querySelectorAll(".choice").forEach(el=>{
+          el.onclick = null;
+          // marca a correta
+          if(pool.find(p=>p.text===el.textContent)?.id === correctId) el.classList.add("correct");
+        });
+      };
+      container.appendChild(c);
+    });
+  }
+
+  function choosePool(mapper, correctCard, n=6){
+    let pool = shuffle(state.deck.map(mapper)).slice(0, n);
+    if(!pool.some(x=>x.id===correctCard.id)) pool[0] = mapper(correctCard);
+    return shuffle(pool);
+  }
+
+  /* ---------------------------
+     MEDIUM: sign -> choose desc -> choose dx
+     --------------------------- */
+  function renderMedium(){
+    const ws = $("#workspace");
+    ws.innerHTML = "";
+    const card = currentCard();
+
+    const box = document.createElement("div");
+    box.className = "promptBox";
+    box.innerHTML = `
+      <div class="prompt">${card.sign}</div>
+      <div class="muted">Escolha a <b>descrição</b> correta e depois a <b>doença principal</b>.</div>
+    `;
+
+    const descChoices = document.createElement("div");
+    descChoices.className = "choices";
+
+    const descPool = choosePool(c => ({id:c.id, text:c.description}), card);
+    renderChoices(descChoices, descPool, card.id, (ok)=>{
+      if(ok){ state.score += 2; state.ok++; } else { state.bad++; }
+      setStats();
+      setTimeout(()=> renderMediumDx(box, card), 420);
+    });
+
+    box.appendChild(descChoices);
+    ws.appendChild(box);
+
+    $("#btnShowAnswer").style.display = "inline-block";
+    $("#btnShowAnswer").onclick = () => showModal("Resposta", answerText(card));
+  }
+
+  function renderMediumDx(box, card){
+    const label = document.createElement("div");
+    label.className = "muted";
+    label.innerHTML = "<b>Agora a doença principal:</b>";
+
+    const dxChoices = document.createElement("div");
+    dxChoices.className = "choices";
+
+    const dxPool = choosePool(c => ({id:c.id, text:pickPrimaryDx(c)}), card);
+    renderChoices(dxChoices, dxPool, card.id, (ok)=>{
+      if(ok){ state.score += 2; state.ok++; } else { state.bad++; }
+      setStats();
+      $("#btnNext").style.display = "inline-block";
+      $("#btnNext").onclick = () => nextCard();
+    });
+
+    box.appendChild(label);
+    box.appendChild(dxChoices);
+  }
+
+  /* ---------------------------
+     MEDIUMPLUS: meaning -> choose sign -> choose dx
+     --------------------------- */
+  function renderMediumPlus(){
+    const ws = $("#workspace");
+    ws.innerHTML = "";
+    const card = currentCard();
+
+    const box = document.createElement("div");
+    box.className = "promptBox";
+    box.innerHTML = `
+      <div class="prompt">${card.meaning}</div>
+      <div class="muted">Escolha o <b>sinal</b> correto e depois a <b>doença principal</b>.</div>
+    `;
+
+    const signChoices = document.createElement("div");
+    signChoices.className = "choices";
+
+    const signPool = choosePool(c => ({id:c.id, text:c.sign}), card);
+    renderChoices(signChoices, signPool, card.id, (ok)=>{
+      if(ok){ state.score += 2; state.ok++; } else { state.bad++; }
+      setStats();
+      setTimeout(()=> renderMediumPlusDx(box, card), 420);
+    });
+
+    box.appendChild(signChoices);
+    ws.appendChild(box);
+
+    $("#btnShowAnswer").style.display = "inline-block";
+    $("#btnShowAnswer").onclick = () => showModal("Resposta", answerText(card));
+  }
+
+  function renderMediumPlusDx(box, card){
+    const label = document.createElement("div");
+    label.className = "muted";
+    label.innerHTML = "<b>Agora a doença principal:</b>";
+
+    const dxChoices = document.createElement("div");
+    dxChoices.className = "choices";
+
+    const dxPool = choosePool(c => ({id:c.id, text:pickPrimaryDx(c)}), card);
+    renderChoices(dxChoices, dxPool, card.id, (ok)=>{
+      if(ok){ state.score += 2; state.ok++; } else { state.bad++; }
+      setStats();
+      $("#btnNext").style.display = "inline-block";
+      $("#btnNext").onclick = () => nextCard();
+    });
+
+    box.appendChild(label);
+    box.appendChild(dxChoices);
+  }
+
+  /* ---------------------------
+     HARD: sign -> type desc + dx (soft matching)
+     --------------------------- */
+  function renderHard(){
+    const ws = $("#workspace");
+    ws.innerHTML = "";
+    const card = currentCard();
+
+    const box = document.createElement("div");
+    box.className = "promptBox";
+    box.innerHTML = `
+      <div class="prompt">${card.sign}</div>
+      <div class="muted">Digite <b>descrição</b> e <b>doença principal</b>. Aceita variações por palavras-chave.</div>
+    `;
+
+    const desc = document.createElement("textarea");
+    desc.placeholder = "Descrição… (ex.: opacidade em cunha pleuro-baseada...)";
+
+    const dx = document.createElement("input");
+    dx.placeholder = "Doença principal…";
+
+    const btn = document.createElement("button");
+    btn.textContent = "Conferir";
+
+    const feedback = document.createElement("div");
+    feedback.className = "muted";
+
+    btn.onclick = () => {
+      const descOk = softMatch(desc.value, card.keywords?.desc || [], 2);
+      const dxOk = softMatch(dx.value, card.keywords?.dx || [], 1);
+
+      if(descOk){ state.score += 2; state.ok++; } else state.bad++;
+      if(dxOk){ state.score += 2; state.ok++; } else state.bad++;
+
+      feedback.innerHTML =
+        `Descrição: <b class="${descOk?'ok':'bad'}">${descOk?'OK':'Faltou'}</b> &nbsp;|&nbsp; ` +
+        `Doença: <b class="${dxOk?'ok':'bad'}">${dxOk?'OK':'Faltou'}</b>` +
+        `<div class="footerNote" style="margin-top:8px">
+          <b>Resposta esperada</b><br/>
+          • ${card.description}<br/>
+          • Doença principal: ${pickPrimaryDx(card)}<br/>
+          • Diferenciais: ${card.diseases.slice(1).length ? card.diseases.slice(1).join(" · ") : "—"}
+        </div>`;
+
+      setStats();
+      $("#btnNext").style.display = "inline-block";
+      $("#btnNext").onclick = () => nextCard();
+    };
+
+    box.appendChild(desc);
+    box.appendChild(dx);
+    box.appendChild(btn);
+    box.appendChild(feedback);
+    ws.appendChild(box);
+
+    $("#btnShowAnswer").style.display = "inline-block";
+    $("#btnShowAnswer").onclick = () => showModal("Resposta", answerText(card));
+  }
+
+  /* ---------------------------
+     INSANE: image -> type sign + meaning
+     --------------------------- */
+  function renderInsane(){
+    const ws = $("#workspace");
+    ws.innerHTML = "";
+    const card = currentCard();
+
+    if(!card.image){
+      ws.innerHTML = `
+        <div class="promptBox">
+          <div class="prompt">Este card não tem imagem</div>
+          <div class="muted">Pulando…</div>
+        </div>
+      `;
+      setTimeout(()=> nextCard(), 650);
+      return;
+    }
+
+    const box = document.createElement("div");
+    box.className = "promptBox";
+
+    const imgBox = document.createElement("div");
+    imgBox.className = "imgBox";
+    const frame = document.createElement("div");
+    frame.className = "imgFrame";
+    const img = document.createElement("img");
+    img.alt = "Imagem radiológica";
+    img.src = card.image.url;
+    frame.appendChild(img);
+
+    const credit = document.createElement("div");
+    credit.className = "credit";
+    credit.innerHTML = `Fonte: <a href="${card.image.source}" target="_blank" rel="noreferrer">${card.image.credit}</a>`;
+
+    imgBox.appendChild(frame);
+    imgBox.appendChild(credit);
+
+    const prompt = document.createElement("div");
+    prompt.className = "muted";
+    prompt.innerHTML = `Digite o <b>sinal</b> e o <b>significado</b>.`;
+
+    const inSign = document.createElement("input");
+    inSign.placeholder = "Qual é o sinal?";
+
+    const inMean = document.createElement("textarea");
+    inMean.placeholder = "Qual o significado principal?";
+
+    const btn = document.createElement("button");
+    btn.textContent = "Conferir";
+
+    const feedback = document.createElement("div");
+    feedback.className = "muted";
+
+    btn.onclick = () => {
+      const signOk =
+        norm(inSign.value) === norm(card.sign) ||
+        softMatch(inSign.value, card.keywords?.sign || [], 1);
+
+      const meanOk =
+        softMatch(inMean.value, card.keywords?.meaning || [], 2) ||
+        softMatch(inMean.value, card.keywords?.dx || [], 1);
+
+      if(signOk){ state.score += 2; state.ok++; } else state.bad++;
+      if(meanOk){ state.score += 2; state.ok++; } else state.bad++;
+
+      feedback.innerHTML =
+        `Sinal: <b class="${signOk?'ok':'bad'}">${signOk?'OK':'Faltou'}</b> &nbsp;|&nbsp; ` +
+        `Significado: <b class="${meanOk?'ok':'bad'}">${meanOk?'OK':'Faltou'}</b>` +
+        `<div class="footerNote" style="margin-top:8px">
+          <b>Resposta esperada</b><br/>
+          • ${card.sign}<br/>
+          • ${card.meaning}
+        </div>`;
+
+      setStats();
+      $("#btnNext").style.display = "inline-block";
+      $("#btnNext").onclick = () => nextCard();
+    };
+
+    box.appendChild(imgBox);
+    box.appendChild(prompt);
+    box.appendChild(inSign);
+    box.appendChild(inMean);
+    box.appendChild(btn);
+    box.appendChild(feedback);
+    ws.appendChild(box);
+
+    $("#btnShowAnswer").style.display = "inline-block";
+    $("#btnShowAnswer").onclick = () => showModal("Resposta", answerText(card));
+  }
+
+  /* ---------------------------
+     Router
+     --------------------------- */
+  function renderByMode(){
+    $("#btnNext").style.display = "none";
+    $("#btnShowAnswer").style.display = "none";
+    $("#btnCheckEasy").style.display = "none";
+    $("#btnRevealEasy").style.display = "none";
+
+    if(state.mode === "easy"){
+      // easy usa deck inteiro simultaneamente (e progress = deck size)
+      state.idx = state.order.length;
+      setStats();
+      renderEasy();
+      return;
+    }
+
+    setStats();
+    if(state.mode === "medium") return renderMedium();
+    if(state.mode === "mediumplus") return renderMediumPlus();
+    if(state.mode === "hard") return renderHard();
+    return renderInsane();
+  }
+
+  /* ---------------------------
+     Wire UI
+     --------------------------- */
+  $("#btnReset").onclick = resetGame;
+
+  $("#modeSel").onchange = () => {
+    state.mode = $("#modeSel").value;
+    state.deck = activeDeck(state.mode);
+    setModeText();
+  };
+
+  $("#btnStart").onclick = () => {
+    state.mode = $("#modeSel").value;
+    state.deck = activeDeck(state.mode);
+    state.order = shuffle(state.deck).map(x=>x.id);
+    state.idx = 0;
+    state.score = 0;
+    state.ok = 0;
+    state.bad = 0;
+
+    $("#btnStart").style.display = "none";
+    setModeText();
+    setStats();
+    renderByMode();
+  };
+
+  // init
+  resetGame();
+</script>
+</body>
+</html>
